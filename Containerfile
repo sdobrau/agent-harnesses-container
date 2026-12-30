@@ -82,6 +82,7 @@ ENV LANG=C.UTF-8 \
     CI=1
 
 RUN apk add --no-cache \
+      apk-tools \
       bash \
       bash-binsh \
       ca-certificates \
@@ -100,7 +101,8 @@ RUN apk add --no-cache \
       ripgrep \
       shadow \
       tini \
- && apk del busybox
+      wolfi-keys \
+ && apk del wolfi-base busybox
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
