@@ -28,6 +28,9 @@ pass API keys at runtime for the specific agent session that needs them.
   the pinned `ARG` versions in `Containerfile`.
 - `.github/workflows/update-agent-versions.yml` — scheduled/manual workflow
   that runs the updater and opens or updates a pull request.
+- `.github/workflows/build-and-push.yml` — builds the image on pushes and
+  pull requests, and publishes it to GitHub Container Registry (`ghcr.io`) on
+  pushes to `main` and version tags.
 - `.github/dependabot.yml` — weekly Dependabot updates for the pinned Node
   base image digest.
 
@@ -88,3 +91,27 @@ secrets are needed.
 
 Dependabot separately watches the pinned Node base image in the `docker`
 ecosystem and opens weekly updates for it.
+
+## Automated image builds
+
+The `Build and push image` workflow runs on pushes to `main`, `v*` tags, pull
+requests, and manually via `workflow_dispatch`. Pull requests build the image
+without pushing; pushes publish to:
+
+```text
+ghcr.io/sdobrau/agent-harnesses-container:latest
+ghcr.io/sdobrau/agent-harnesses-container:<commit-sha>
+```
+
+Version tags (`v*`) also publish an image tag matching the git tag. Images are
+built for `linux/amd64` with SBOM and provenance attestations enabled.
+Publishing uses the built-in `GITHUB_TOKEN` with `packages: write`; no
+repository secrets are needed.
+
+To pull the private package on another machine, authenticate to `ghcr.io` with
+a GitHub token/`gh`:
+
+```bash
+gh auth token | podman login ghcr.io -u sdobrau --password-stdin
+podman pull ghcr.io/sdobrau/agent-harnesses-container:latest
+```
