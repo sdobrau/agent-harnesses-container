@@ -19,6 +19,7 @@ fi
 REPO="${REPO:-$HOME/projects/agent-harnesses-container}"
 LOG="${LOG:-$REPO/ulog.log}"
 IMAGE="${IMAGE:-ghcr.io/sdobrau/agent-harnesses-container}"
+OSV_CONFIG="${OSV_CONFIG:-$REPO/osv-scanner.toml}"
 
 cd "$REPO"
 exec >>"$LOG" 2>&1
@@ -50,6 +51,11 @@ for cmd in git podman gh python3 flock osv-scanner; do
     exit 1
   fi
 done
+
+if [ ! -f "$OSV_CONFIG" ]; then
+  log "Missing OSV-Scanner config: $OSV_CONFIG"
+  exit 1
+fi
 
 TMPDIR_WORK="$(mktemp -d "${TMPDIR:-/tmp}/agent-harnesses.XXXXXX")"
 
@@ -93,8 +99,8 @@ ARCHIVE="$TMPDIR_WORK/agent-harnesses-image.tar"
 log "Exporting image for OSV scan..."
 podman save --format=docker-archive -o "$ARCHIVE" "${IMAGE}:${SHA}"
 
-log "Scanning image with OSV-Scanner..."
-if ! osv-scanner scan image --archive "$ARCHIVE" --format=table; then
+log "Scanning image with OSV-Scanner using ${OSV_CONFIG}..."
+if ! osv-scanner scan image --config "$OSV_CONFIG" --archive "$ARCHIVE" --format=table; then
   log "OSV-Scanner found vulnerabilities or failed; image will NOT be pushed."
   exit 1
 fi

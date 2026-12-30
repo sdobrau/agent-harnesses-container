@@ -23,8 +23,11 @@ pass API keys at runtime for the specific agent session that needs them.
 ## Files
 
 - `Containerfile` — hardened multi-user sandbox image with pinned base digest
-  and pinned agent versions (`ARG ..._VERSION=...`), built on Chainguard's
-  Wolfi-based Node image (glibc).
+  and pinned agent versions (`ARG ..._VERSION=...`). Multi-stage build: agents
+  are installed with npm in a Chainguard Node builder stage, then copied into a
+  minimal Wolfi-base runtime image (no npm/pnpm/yarn/node-gyp/binutils).
+- `osv-scanner.toml` — OSV-Scanner exceptions (currently accepted expat
+  advisories with an expiry date and reason).
 - `scripts/update-agent-versions.py` — queries the npm registry and rewrites
   the pinned `ARG` versions in `Containerfile`.
 - `update-and-build.sh` — cron-friendly script that updates the pinned agent
@@ -81,8 +84,9 @@ nerdctl exec -i agent-myproject claude-agent-acp
    agent versions.
 2. Commits and pushes `Containerfile` to `origin/main` if it changed.
 3. `podman build` for the updated image.
-4. `podman save` + `osv-scanner scan image`. If the scan fails, it exits
-   before pushing.
+4. `podman save` + `osv-scanner scan image --config osv-scanner.toml`. If the
+   scan still reports findings after configured exceptions, it exits before
+   pushing.
 5. `podman login` via `gh auth token` and `podman push` for both the commit
    SHA tag and `:latest`.
 

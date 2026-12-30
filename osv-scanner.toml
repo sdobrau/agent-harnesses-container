@@ -1,0 +1,18 @@
+# OSV-Scanner exceptions for the agent-harnesses-container image.
+#
+# Wolfi currently has no fixed expat package for these advisories. expat is
+# pulled in by git and is not exposed to untrusted input in normal agent-shell
+# sessions. Revisit this exception when Wolfi publishes a fixed expat/libexpat
+# package.
+
+[[PackageOverrides]]
+name = "expat"
+vulnerability.ignore = true
+reason = "Accepted risk: no fixed Wolfi package available; expat is only used indirectly by git."
+effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "libexpat1"
+vulnerability.ignore = true
+reason = "Accepted risk: binary package for expat; no fixed Wolfi package available."
+effectiveUntil = 2027-06-30
