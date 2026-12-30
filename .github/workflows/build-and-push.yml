@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: [self-hosted, linux, x64, container-builder]
+    runs-on: [self-hosted, Linux, X64, container-builder]
     env:
       IMAGE_NAME: ghcr.io/${{ github.repository }}
     steps:

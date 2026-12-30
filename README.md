@@ -98,7 +98,7 @@ ecosystem and opens weekly updates for it.
 
 The `Build and push image` workflow runs on pushes to `main`, `v*` tags, and
 manually via `workflow_dispatch` using a self-hosted runner with
-labels `self-hosted`, `linux`, `x64`, and `container-builder`. It uses Podman
+labels `self-hosted`, `Linux`, `X64`, and `container-builder`. It uses Podman
 (no Docker required) to build the image, exports it with `podman save` for a
 pinned OSV-Scanner scan, and only then logs in and pushes with `podman push`.
 A scan failure (vulnerabilities found in the image) stops the workflow before
