@@ -27,10 +27,11 @@ pass API keys at runtime for the specific agent session that needs them.
 - `scripts/update-agent-versions.py` — queries the npm registry and rewrites
   the pinned `ARG` versions in `Containerfile`.
 - `.github/workflows/update-agent-versions.yml` — scheduled/manual workflow
-  that runs the updater and opens or updates a pull request.
-- `.github/workflows/build-and-push.yml` — builds the image on pushes and
-  pull requests, and publishes it to GitHub Container Registry (`ghcr.io`) on
-  pushes to `main` and version tags.
+  that runs the updater on a self-hosted runner and opens or updates a pull
+  request.
+- `.github/workflows/build-and-push.yml` — builds with Podman on a self-hosted
+  runner, scans the image with OSV-Scanner, and publishes it to GitHub
+  Container Registry (`ghcr.io`) after the scan passes.
 - `.github/dependabot.yml` — weekly Dependabot updates for the pinned Node
   base image digest.
 
@@ -77,7 +78,8 @@ nerdctl exec -i agent-myproject claude-agent-acp
 ## Automated version updates
 
 The `Update agent harness versions` GitHub Actions workflow runs every Monday
-at 06:00 UTC and can also be run manually from the Actions tab. It:
+at 06:00 UTC on a self-hosted runner and can also be run manually from the
+Actions tab. The runner needs `gh`, `python3`, and `git` available. It:
 
 1. Runs `scripts/update-agent-versions.py Containerfile`.
 2. Queries the npm registry for each harness package pinned in the Containerfile.
@@ -94,12 +96,14 @@ ecosystem and opens weekly updates for it.
 
 ## Automated image builds
 
-The `Build and push image` workflow runs on pushes to `main`, `v*` tags, pull
-requests, and manually via `workflow_dispatch`. It first builds the image
-locally, scans it with a pinned OSV-Scanner release, and only then logs in and
-pushes. A scan failure (vulnerabilities found in the image) stops the workflow
-before anything is published. Pull requests run the build and scan but do not
-push. Pushes publish to:
+The `Build and push image` workflow runs on pushes to `main`, `v*` tags, and
+manually via `workflow_dispatch` using a self-hosted runner with
+labels `self-hosted`, `linux`, `x64`, and `container-builder`. It uses Podman
+(no Docker required) to build the image, exports it with `podman save` for a
+pinned OSV-Scanner scan, and only then logs in and pushes with `podman push`.
+A scan failure (vulnerabilities found in the image) stops the workflow before
+anything is published. `pull_request` triggers are intentionally not enabled
+for the self-hosted workflow; pushes publish to:
 
 ```text
 ghcr.io/sdobrau/agent-harnesses-container:latest
@@ -107,8 +111,8 @@ ghcr.io/sdobrau/agent-harnesses-container:<commit-sha>
 ```
 
 Version tags (`v*`) also publish an image tag matching the git tag. Images are
-built for `linux/amd64` with SBOM and provenance attestations enabled.
-Publishing uses the built-in `GITHUB_TOKEN` with `packages: write`; no
+built for the runner's native `linux/amd64` architecture. Publishing uses the
+built-in `GITHUB_TOKEN` with `packages: write`; no
 repository secrets are needed.
 
 The OSV-Scanner binary is downloaded from the pinned `v2.8.1` release and
@@ -121,3 +125,8 @@ a GitHub token/`gh`:
 gh auth token | podman login ghcr.io -u sdobrau --password-stdin
 podman pull ghcr.io/sdobrau/agent-harnesses-container:latest
 ```
+
+The self-hosted runner user must be able to run Podman (rootless Podman with
+user namespaces is fine), have `curl`, `sha256sum`, `python3`, and `gh`
+available, enough disk space for container images, and outbound network access
+to npm, `ghcr.io`, and the OSV.dev API.
