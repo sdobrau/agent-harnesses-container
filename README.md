@@ -26,12 +26,9 @@ pass API keys at runtime for the specific agent session that needs them.
   and pinned agent versions (`ARG ..._VERSION=...`).
 - `scripts/update-agent-versions.py` — queries the npm registry and rewrites
   the pinned `ARG` versions in `Containerfile`.
-- `.github/workflows/update-agent-versions.yml` — scheduled/manual workflow
-  that runs the updater on a self-hosted runner and opens or updates a pull
-  request.
-- `.github/workflows/build-and-push.yml` — builds with Podman on a self-hosted
-  runner, scans the image with OSV-Scanner, and publishes it to GitHub
-  Container Registry (`ghcr.io`) after the scan passes.
+- `update-and-build.sh` — cron-friendly script that updates the pinned agent
+  versions, builds with Podman, scans with OSV-Scanner, and pushes to GitHub
+  Container Registry (`ghcr.io`) after the scan passes. Logs go to `ulog.log`.
 - `.github/dependabot.yml` — weekly Dependabot updates for the pinned Node
   base image digest.
 
@@ -75,45 +72,39 @@ nerdctl run -d --name agent-myproject \
 nerdctl exec -i agent-myproject claude-agent-acp
 ```
 
-## Automated version updates
+## Cron automation
 
-The `Update agent harness versions` GitHub Actions workflow runs every Monday
-at 06:00 UTC on a self-hosted runner and can also be run manually from the
-Actions tab. The runner needs `gh`, `python3`, and `git` available. It:
+`update-and-build.sh` runs:
 
-1. Runs `scripts/update-agent-versions.py Containerfile`.
-2. Queries the npm registry for each harness package pinned in the Containerfile.
-3. Commits any version changes to a branch named `update-agent-versions`.
-4. Opens a new pull request or updates the existing open one.
+1. `scripts/update-agent-versions.py Containerfile` to update pinned npm
+   agent versions.
+2. Commits and pushes `Containerfile` to `origin/main` if it changed.
+3. `podman build` for the updated image.
+4. `podman save` + a pinned OSV-Scanner scan. If the scan fails, it exits
+   before pushing.
+5. `podman login` via `gh auth token` and `podman push` for both the commit
+   SHA tag and `:latest`.
 
-The workflow uses the default `GITHUB_TOKEN` with only `contents: write` and
-`pull-requests: write`, and requires the repository setting **Allow GitHub
-Actions to create and approve pull requests** to be enabled. No repository
-secrets are needed.
+All output is appended to `~/projects/agent-harnesses-container/ulog.log`.
+The script uses a lock file to prevent overlapping cron runs and sets up
+rootless Podman cron environment variables.
 
-Dependabot separately watches the pinned Node base image in the `docker`
-ecosystem and opens weekly updates for it.
+Example crontab entry:
 
-## Automated image builds
+```cron
+0 6 * * * /home/sdobrau/projects/agent-harnesses-container/update-and-build.sh
+```
 
-The `Build and push image` workflow runs on pushes to `main`, `v*` tags, and
-manually via `workflow_dispatch` using a self-hosted runner with
-labels `self-hosted`, `Linux`, `X64`, and `container-builder`. It uses Podman
-(no Docker required) to build the image, exports it with `podman save` for a
-pinned OSV-Scanner scan, and only then logs in and pushes with `podman push`.
-A scan failure (vulnerabilities found in the image) stops the workflow before
-anything is published. `pull_request` triggers are intentionally not enabled
-for the self-hosted workflow; pushes publish to:
+The cron user needs `git`, `podman`, `curl`, `sha256sum`, `gh`, `python3`,
+and `flock`, plus a `gh` token with `repo` and package write scopes
+(`gh auth refresh -s read:packages,write:packages` if package pushes fail).
+
+Pushed images are:
 
 ```text
 ghcr.io/sdobrau/agent-harnesses-container:latest
 ghcr.io/sdobrau/agent-harnesses-container:<commit-sha>
 ```
-
-Version tags (`v*`) also publish an image tag matching the git tag. Images are
-built for the runner's native `linux/amd64` architecture. Publishing uses the
-built-in `GITHUB_TOKEN` with `packages: write`; no
-repository secrets are needed.
 
 The OSV-Scanner binary is downloaded from the pinned `v2.8.1` release and
 verified against its SHA-256 checksum before execution.
@@ -126,7 +117,5 @@ gh auth token | podman login ghcr.io -u sdobrau --password-stdin
 podman pull ghcr.io/sdobrau/agent-harnesses-container:latest
 ```
 
-The self-hosted runner user must be able to run Podman (rootless Podman with
-user namespaces is fine), have `curl`, `sha256sum`, `python3`, and `gh`
-available, enough disk space for container images, and outbound network access
-to npm, `ghcr.io`, and the OSV.dev API.
+The script needs enough disk space for container images and the temporary
+image archive, and outbound network access to npm, `ghcr.io`, and OSV.dev.
