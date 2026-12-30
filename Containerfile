@@ -91,6 +91,7 @@ RUN apk add --no-cache \
       findutils \
       gh \
       git \
+      grep \
       jq \
       less \
       nodejs-26 \
