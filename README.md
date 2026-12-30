@@ -26,8 +26,8 @@ pass API keys at runtime for the specific agent session that needs them.
   and pinned agent versions (`ARG ..._VERSION=...`). Multi-stage build: agents
   are installed with npm in a Chainguard Node builder stage, then copied into a
   minimal Wolfi-base runtime image (no npm/pnpm/yarn/node-gyp/binutils).
-- `osv-scanner.toml` — OSV-Scanner exceptions (currently accepted expat
-  advisories with an expiry date and reason).
+- `osv-scanner.toml` — OSV-Scanner exceptions (currently accepted expat,
+  python-3.12, and sqlite advisories with an expiry date and reason).
 - `scripts/update-agent-versions.py` — queries the npm registry and rewrites
   the pinned `ARG` versions in `Containerfile`.
 - `update-and-build.sh` — cron-friendly script that updates the pinned agent

@@ -12,7 +12,13 @@ reason = "Accepted risk: no fixed Wolfi package available; expat is only used in
 effectiveUntil = 2027-06-30
 
 [[PackageOverrides]]
-name = "libexpat1"
+name = "python-3.12"
 vulnerability.ignore = true
-reason = "Accepted risk: binary package for expat; no fixed Wolfi package available."
+reason = "Accepted risk: Python is kept for agent scripting tasks; no fixed Wolfi package available."
+effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "sqlite"
+vulnerability.ignore = true
+reason = "Accepted risk: pulled in by python-3.12; no fixed Wolfi package available."
 effectiveUntil = 2027-06-30

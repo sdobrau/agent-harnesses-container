@@ -83,6 +83,7 @@ ENV LANG=C.UTF-8 \
 
 RUN apk add --no-cache \
       bash \
+      bash-binsh \
       ca-certificates \
       coreutils \
       curl \
@@ -97,7 +98,8 @@ RUN apk add --no-cache \
       python-3.12 \
       ripgrep \
       shadow \
-      tini
+      tini \
+ && apk del busybox
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
