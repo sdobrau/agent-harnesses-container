@@ -135,7 +135,9 @@ podman run --rm -i \
   ... agent-shell-sandbox:latest claude-agent-acp
 ```
 
-`gh` reads `GH_TOKEN`/`GITHUB_TOKEN`, and you can configure git to use it with
+`gh` reads `GH_TOKEN`/`GITHUB_TOKEN`. The image also configures a system-wide
+git credential helper (`credential.https://github.com.helper = !gh auth
+git-credential`), so plain HTTPS `git` commands work without running
 `gh auth setup-git`. Prefer a fine-grained, short-lived token limited to the
 specific repository and permissions the agent needs. Avoid passing your broad
 host `gh auth token`, and remember that any token injected into the sandbox is

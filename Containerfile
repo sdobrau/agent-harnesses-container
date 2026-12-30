@@ -101,6 +101,11 @@ RUN apk add --no-cache \
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
+# Allow plain HTTPS git commands to use the GitHub CLI credential helper.
+# Authentication still comes from GH_TOKEN/GITHUB_TOKEN at runtime.
+RUN git config --system credential.https://github.com.helper \
+      '!gh auth git-credential'
+
 COPY --from=builder /opt/agent-tools /opt/agent-tools
 
 # Create a non-root user matching the requested UID/GID.
