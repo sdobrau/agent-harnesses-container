@@ -1,0 +1,59 @@
+name: Update agent harness versions
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-agent-versions
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update pinned agent versions
+        run: python3 scripts/update-agent-versions.py Containerfile
+
+      - name: Open or update pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- Containerfile; then
+            echo "No Containerfile changes; nothing to do."
+            exit 0
+          fi
+
+          base_branch=$(git branch --show-current)
+          branch="update-agent-versions"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add Containerfile
+          git commit -m "Update AI agent harness versions"
+          git push --force origin "$branch"
+
+          existing=$(gh pr list \
+            --head "$branch" \
+            --state open \
+            --json number \
+            --jq '.[0].number // empty')
+          if [ -n "$existing" ]; then
+            echo "Updated existing PR #$existing"
+          else
+            gh pr create \
+              --base "$base_branch" \
+              --head "$branch" \
+              --title "Update AI agent harness versions" \
+              --body "Automated update of pinned npm agent harness versions in \`Containerfile\`."
+          fi
