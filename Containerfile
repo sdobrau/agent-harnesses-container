@@ -102,7 +102,7 @@ RUN apk add --no-cache \
       shadow \
       tini \
       wolfi-keys \
- && apk del wolfi-base busybox
+ && apk del wolfi-base busybox # remove busybox as reported vuln
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
