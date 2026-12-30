@@ -27,7 +27,8 @@ pass API keys at runtime for the specific agent session that needs them.
   are installed with npm in a Chainguard Node builder stage, then copied into a
   minimal Wolfi-base runtime image (no npm/pnpm/yarn/node-gyp/binutils).
 - `osv-scanner.toml` — OSV-Scanner exceptions (currently accepted expat,
-  python-3.12, and sqlite advisories with an expiry date and reason).
+  python-3.12, sqlite, and serde_json advisories with an expiry date and
+  reason).
 - `scripts/update-agent-versions.py` — queries the npm registry and rewrites
   the pinned `ARG` versions in `Containerfile`.
 - `update-and-build.sh` — cron-friendly script that updates the pinned agent
@@ -152,3 +153,18 @@ Pass `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME`, and
 `GIT_COMMITTER_EMAIL` as environment variables when starting the container (or
 configure them in the agent's container home) so the agent can create git
 commits without a missing-identity error.
+
+## OSV-Scanner exceptions
+
+`osv-scanner.toml` documents accepted findings with reasons and expiry dates:
+
+- `expat` — pulled in indirectly by git; no fixed Wolfi package available.
+- `python-3.12` — kept because agents commonly write/run Python; no fixed
+  Wolfi package available.
+- `sqlite` — dependency of `python-3.12`; no fixed Wolfi package available.
+- `serde_json` — Wolfi `ripgrep 16.0.0-r4` embeds vulnerable `serde_json
+  1.0.154`; fixed upstream in `>=1.0.157`. Temporary exception until Wolfi
+  rebuilds ripgrep or `rg` is replaced/built from source.
+
+All exceptions expire on `2027-06-30`; review them then (or sooner when Wolfi
+publishes updated packages).

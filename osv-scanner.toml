@@ -22,3 +22,9 @@ name = "sqlite"
 vulnerability.ignore = true
 reason = "Accepted risk: pulled in by python-3.12; no fixed Wolfi package available."
 effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "serde_json"
+vulnerability.ignore = true
+reason = "Temporary until Wolfi rebuilds ripgrep with serde_json >= 1.0.157; rg 16.0.0-r4 embeds 1.0.154."
+effectiveUntil = 2027-06-30
