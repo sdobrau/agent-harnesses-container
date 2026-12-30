@@ -60,11 +60,14 @@ RUN apt-get update \
  && ln -sf /usr/bin/fdfind /usr/local/bin/fd \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
 
-# Claude Code and OpenCode use postinstall scripts to fetch platform binaries,
-# so --ignore-scripts cannot be used. Versions are pinned above; build from a
-# trusted network/CI environment and rebuild deliberately when updating.
+# Claude Code/OpenCode and a few native dependencies require install scripts to
+# place platform binaries. Explicitly allow only those known packages; all other
+# install scripts stay blocked by npm's allow-scripts protection.
+# Versions are pinned above; build from a trusted network/CI environment and
+# rebuild deliberately when updating.
 RUN npm config set registry "${NPM_REGISTRY}" \
  && npm install --global --no-audit --no-fund --omit=dev \
+      --allow-scripts=@anthropic-ai/claude-code,opencode-ai,koffi,node-pty,@github/keytar,@qwen-code/audio-capture,@deepseek-ai/dsh-subprocess-local,protobufjs \
       "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
       "@agentclientprotocol/claude-agent-acp@${CLAUDE_ACP_VERSION}" \
       "@openai/codex@${CODEX_VERSION}" \
