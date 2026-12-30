@@ -95,8 +95,11 @@ ecosystem and opens weekly updates for it.
 ## Automated image builds
 
 The `Build and push image` workflow runs on pushes to `main`, `v*` tags, pull
-requests, and manually via `workflow_dispatch`. Pull requests build the image
-without pushing; pushes publish to:
+requests, and manually via `workflow_dispatch`. It first builds the image
+locally, scans it with a pinned OSV-Scanner release, and only then logs in and
+pushes. A scan failure (vulnerabilities found in the image) stops the workflow
+before anything is published. Pull requests run the build and scan but do not
+push. Pushes publish to:
 
 ```text
 ghcr.io/sdobrau/agent-harnesses-container:latest
@@ -107,6 +110,9 @@ Version tags (`v*`) also publish an image tag matching the git tag. Images are
 built for `linux/amd64` with SBOM and provenance attestations enabled.
 Publishing uses the built-in `GITHUB_TOKEN` with `packages: write`; no
 repository secrets are needed.
+
+The OSV-Scanner binary is downloaded from the pinned `v2.8.1` release and
+verified against its SHA-256 checksum before execution.
 
 To pull the private package on another machine, authenticate to `ghcr.io` with
 a GitHub token/`gh`:
