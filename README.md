@@ -80,7 +80,7 @@ nerdctl exec -i agent-myproject claude-agent-acp
    agent versions.
 2. Commits and pushes `Containerfile` to `origin/main` if it changed.
 3. `podman build` for the updated image.
-4. `podman save` + a pinned OSV-Scanner scan. If the scan fails, it exits
+4. `podman save` + `osv-scanner scan image`. If the scan fails, it exits
    before pushing.
 5. `podman login` via `gh auth token` and `podman push` for both the commit
    SHA tag and `:latest`.
@@ -95,8 +95,9 @@ Example crontab entry:
 0 6 * * * /home/sdobrau/projects/agent-harnesses-container/update-and-build.sh
 ```
 
-The cron user needs `git`, `podman`, `curl`, `sha256sum`, `gh`, `python3`,
-and `flock`, plus a `gh` token with `repo` and package write scopes
+The cron user needs `git`, `podman`, `gh`, `python3`, `flock`, and
+`osv-scanner` installed and on `PATH`, plus a `gh` token with `repo` and
+package write scopes
 (`gh auth refresh -s read:packages,write:packages` if package pushes fail).
 
 Pushed images are:
@@ -105,9 +106,6 @@ Pushed images are:
 ghcr.io/sdobrau/agent-harnesses-container:latest
 ghcr.io/sdobrau/agent-harnesses-container:<commit-sha>
 ```
-
-The OSV-Scanner binary is downloaded from the pinned `v2.8.1` release and
-verified against its SHA-256 checksum before execution.
 
 To pull the private package on another machine, authenticate to `ghcr.io` with
 a GitHub token/`gh`:

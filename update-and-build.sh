@@ -19,8 +19,6 @@ fi
 REPO="${REPO:-$HOME/projects/agent-harnesses-container}"
 LOG="${LOG:-$REPO/ulog.log}"
 IMAGE="${IMAGE:-ghcr.io/sdobrau/agent-harnesses-container}"
-OSV_VERSION="${OSV_VERSION:-2.8.1}"
-OSV_SHA256="${OSV_SHA256:-57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f}"
 
 cd "$REPO"
 exec >>"$LOG" 2>&1
@@ -46,7 +44,7 @@ if ! flock -n 9; then
   exit 0
 fi
 
-for cmd in git podman curl sha256sum gh python3 flock; do
+for cmd in git podman gh python3 flock osv-scanner; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     log "Missing required command: $cmd"
     exit 1
@@ -69,19 +67,6 @@ if ! git diff --quiet -- Containerfile; then
   fi
 else
   log "Containerfile unchanged."
-fi
-
-SCANNER_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/agent-harnesses-container"
-SCANNER="$SCANNER_DIR/osv-scanner-${OSV_VERSION}"
-mkdir -p "$SCANNER_DIR"
-if [ ! -x "$SCANNER" ] || ! (echo "$OSV_SHA256  $SCANNER" | sha256sum -c - >/dev/null 2>&1); then
-  log "Downloading OSV-Scanner v${OSV_VERSION}..."
-  scanner_tmp="$SCANNER.tmp.$$"
-  curl -fsSL --proto '=https' --tlsv1.2 -o "$scanner_tmp" \
-    "https://github.com/google/osv-scanner/releases/download/v${OSV_VERSION}/osv-scanner_linux_amd64"
-  echo "$OSV_SHA256  $scanner_tmp" | sha256sum -c -
-  chmod +x "$scanner_tmp"
-  mv "$scanner_tmp" "$SCANNER"
 fi
 
 SHA="$(git rev-parse HEAD)"
@@ -109,7 +94,7 @@ log "Exporting image for OSV scan..."
 podman save --format=docker-archive -o "$ARCHIVE" "${IMAGE}:${SHA}"
 
 log "Scanning image with OSV-Scanner..."
-if ! "$SCANNER" scan image --archive "$ARCHIVE" --format=table; then
+if ! osv-scanner scan image --archive "$ARCHIVE" --format=table; then
   log "OSV-Scanner found vulnerabilities or failed; image will NOT be pushed."
   exit 1
 fi
