@@ -88,6 +88,7 @@ RUN apk add --no-cache \
       curl \
       fd \
       findutils \
+      gh \
       git \
       jq \
       less \

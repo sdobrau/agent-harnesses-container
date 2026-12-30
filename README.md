@@ -122,3 +122,22 @@ podman pull ghcr.io/sdobrau/agent-harnesses-container:latest
 
 The script needs enough disk space for container images and the temporary
 image archive, and outbound network access to npm, `ghcr.io`, and OSV.dev.
+
+## GitHub CLI in the sandbox
+
+The final image includes the official GitHub CLI (`gh`). Do not bake a token
+into the image or mount your host `~/.config/gh`. Pass a narrowly scoped token
+at runtime only to sessions that need GitHub access:
+
+```bash
+podman run --rm -i \
+  --env GH_TOKEN=github_pat_... \
+  ... agent-shell-sandbox:latest claude-agent-acp
+```
+
+`gh` reads `GH_TOKEN`/`GITHUB_TOKEN`, and you can configure git to use it with
+`gh auth setup-git`. Prefer a fine-grained, short-lived token limited to the
+specific repository and permissions the agent needs. Avoid passing your broad
+host `gh auth token`, and remember that any token injected into the sandbox is
+readable by code running inside it. For privileged operations, perform them
+outside the sandbox or through a narrowly scoped proxy/broker.
