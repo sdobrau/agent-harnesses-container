@@ -23,7 +23,8 @@ pass API keys at runtime for the specific agent session that needs them.
 ## Files
 
 - `Containerfile` — hardened multi-user sandbox image with pinned base digest
-  and pinned agent versions (`ARG ..._VERSION=...`).
+  and pinned agent versions (`ARG ..._VERSION=...`), built on Chainguard's
+  Wolfi-based Node image (glibc).
 - `scripts/update-agent-versions.py` — queries the npm registry and rewrites
   the pinned `ARG` versions in `Containerfile`.
 - `update-and-build.sh` — cron-friendly script that updates the pinned agent

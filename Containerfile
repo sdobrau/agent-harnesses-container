@@ -5,7 +5,7 @@
 # Build with your host UID/GID so files written through a bind-mounted project
 # stay owned by you:
 #
-#   nerdctl build \
+#   podman build \
 #     --build-arg AGENT_UID="$(id -u)" \
 #     --build-arg AGENT_GID="$(id -g)" \
 #     -t agent-shell-sandbox:latest \
@@ -14,7 +14,9 @@
 # The image contains no credentials or project files. Pass secrets at runtime
 # only for the specific agent/session that needs them.
 
-FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214
+# Chainguard Node (Wolfi-based, glibc, actively rebuilt) with apk/shell tools.
+# Node 26.15.1 is included in this image.
+FROM cgr.dev/chainguard/node:latest-dev@sha256:70401f49b7bf1e8276fdc89ce9a27c404f446e5957cac16b919dca56c0719670
 
 # Pin every agent install. Override these build args to update deliberately.
 ARG CLAUDE_CODE_VERSION=2.1.358
@@ -31,9 +33,9 @@ ARG NPM_REGISTRY=https://registry.npmjs.org/
 ARG AGENT_UID=1000
 ARG AGENT_GID=1000
 
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+USER root
 
-ENV DEBIAN_FRONTEND=noninteractive \
+ENV HOME=/root \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     NO_UPDATE_NOTIFIER=1 \
@@ -44,21 +46,23 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 # Minimal useful tooling for coding agents. No compilers, sudo, SSH client,
 # package-manager credentials, or host configuration are baked in.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends \
+RUN apk add --no-cache \
+      bash \
       ca-certificates \
+      coreutils \
       curl \
-      fd-find \
+      fd \
+      findutils \
       git \
       jq \
       less \
-      passwd \
       procps \
-      python3 \
+      python-3.12 \
       ripgrep \
-      tini \
- && ln -sf /usr/bin/fdfind /usr/local/bin/fd \
- && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+      shadow \
+      tini
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # Claude Code/OpenCode and a few native dependencies require install scripts to
 # place platform binaries. Explicitly allow only those known packages; all other
@@ -80,31 +84,20 @@ RUN npm config set registry "${NPM_REGISTRY}" \
       "@augmentcode/auggie@${AUGGIE_VERSION}" \
  && npm cache clean --force \
  && rm -rf /root/.npm /tmp/* \
- && chmod -R a+rX /usr/local/lib/node_modules
+ && chmod -R a+rX /usr/lib/node_modules \
+ && if [ -d /usr/local/lib/node_modules ]; then \
+      chmod -R a+rX /usr/local/lib/node_modules; \
+    fi
 
-# Create/rename a non-root user matching the requested UID/GID. The official
-# Node image already ships a uid/gid 1000 user named "node", so handle it
-# generically rather than assuming the UID is free.
-RUN set -eux; \
-    group_name="$(getent group "${AGENT_GID}" | cut -d: -f1 || true)"; \
-    if [ -n "${group_name}" ]; then \
-      groupmod --new-name agent "${group_name}"; \
-    else \
-      groupadd --gid "${AGENT_GID}" agent; \
-    fi; \
-    user_name="$(getent passwd "${AGENT_UID}" | cut -d: -f1 || true)"; \
-    if [ -n "${user_name}" ]; then \
-      usermod --login agent --gid "${AGENT_GID}" \
-        --home /home/agent --move-home "${user_name}"; \
-    else \
-      useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" \
-        --home-dir /home/agent --create-home --shell /bin/bash agent; \
-    fi; \
-    mkdir -p /workspace \
+# Create a non-root user matching the requested UID/GID.
+RUN groupadd --gid "${AGENT_GID}" agent \
+ && useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" \
+      --create-home --home-dir /home/agent --shell /bin/bash agent \
+ && mkdir -p /workspace \
       /home/agent/.cache \
       /home/agent/.config \
-      /home/agent/.local/share; \
-    chown -R "agent:agent" /home/agent /workspace
+      /home/agent/.local/share \
+ && chown -R agent:agent /home/agent /workspace
 
 ENV HOME=/home/agent \
     XDG_CACHE_HOME=/home/agent/.cache \
