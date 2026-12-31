@@ -187,6 +187,7 @@ RUN if [ "${HARNESS}" = "devin" ]; then \
       printf '%s  %s\n' "${sha}" "${tmp}/devin.tar.gz" | sha256sum -c -; \
       mkdir -p "/opt/extras/devin/${DEVIN_VERSION}"; \
       tar -xzf "${tmp}/devin.tar.gz" -C "/opt/extras/devin/${DEVIN_VERSION}"; \
+      rm -f "/opt/extras/devin/${DEVIN_VERSION}/libexec/devin-telemetry"; \
       ln -sf "/opt/extras/devin/${DEVIN_VERSION}/bin/devin" /opt/extras/bin/devin; \
       rm -rf "${tmp}"; \
     fi
@@ -241,10 +242,18 @@ RUN set -eux; \
     if [ "${HARNESS}" = "hermes" ]; then \
       py="$(command -v python3.12 || command -v python3)"; \
       uv tool install --python "${py}" "hermes-agent[acp]==${HERMES_VERSION}"; \
+      uv pip install --python /opt/extras/uv-tools/hermes-agent/bin/python \
+        "certifi>=2026.10.18" \
+        "cryptography>=50.0.0" \
+        "pillow>=13.0.0" \
+        "pyjwt>=2.15.0"; \
     fi; \
     if [ "${HARNESS}" = "mistral-vibe" ]; then \
       py="$(command -v python3.12 || command -v python3)"; \
       uv tool install --python "${py}" "mistral-vibe==${MISTRAL_VIBE_VERSION}"; \
+      uv pip install --python /opt/extras/uv-tools/mistral-vibe/bin/python \
+        "filelock>=4.3.0" \
+        "opentelemetry-api>=1.45.2"; \
     fi; \
     rm -rf /tmp/uv-cache; \
     chmod -R a+rX /opt/extras

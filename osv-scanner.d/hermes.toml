@@ -1,0 +1,23 @@
+# Accepted risk: after upgrading Hermes's fixable Python dependencies
+# (certifi, cryptography, pillow, pyjwt), these remaining advisories have no
+# fixed version available upstream.
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-3576"
+reason = "No fixed hermes-agent release available yet."
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-3577"
+reason = "No fixed hermes-agent release available yet."
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-5p65-6hm5-c89p"
+reason = "No fixed hermes-agent release available yet."
+effectiveUntil = 2027-06-30
+
+[[IgnoredVulns]]
+id = "GHSA-rr9w-vmjp-9cg9"
+reason = "No fixed pillow release available yet (pillow 13.0.0 is latest)."
+effectiveUntil = 2027-06-30

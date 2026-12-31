@@ -296,3 +296,38 @@ expiry dates:
 All expire on `2027-06-30`. Per-harness findings should go into
 `osv-scanner.d/<harness>.toml` with a reason and expiry date rather than
 weakening the shared base exceptions.
+
+## Known vulnerabilities and accepted risks
+
+We prioritize harness features and availability over security for the
+vulnerable optional images below. **These images are a security risk** and are
+not suitable for untrusted code, sensitive credentials, or security-sensitive
+environments. Keep them private where possible, use hardening/network
+restrictions, and review the exceptions when they expire on `2027-06-30`.
+
+Fixed during image build:
+
+- `mistral-vibe` — upgraded `filelock>=4.3.0`, `opentelemetry-api>=1.45.2`
+  (31 findings cleared; scan passes).
+- `devin` — removed the bundled `libexec/devin-telemetry` Go helper binary
+  (6 Go stdlib findings cleared; scan passes).
+- `qwen-code` — re-exported and scanned cleanly (the earlier failure was an
+  interrupted export, not a vulnerability).
+- `hermes` — upgraded `certifi>=2026.10.18`, `cryptography>=50.0.0`,
+  `pillow>=13.0.0`, `pyjwt>=2.15.0` (80 findings reduced to 4 no-fix
+  advisories; those 4 still need the exception below).
+
+Accepted vendor-bundled / unfixable vulnerabilities by per-harness OSV
+exception:
+
+- `codebuddy` — **39 findings (3 High)** in compiled Go binaries bundled by
+  Tencent: Go stdlib `1.26.4`, `brotli`, `klauspost/compress`,
+  `golang.org/x/crypto`, `golang.org/x/text`. Cannot be patched without a
+  vendor rebuild. Exception: `osv-scanner.d/codebuddy.toml`.
+- `junie` — **62 findings (1 Critical / 27 High)** in bundled JVM/Maven
+  dependencies (Netty, Jackson, Guava, Logback, Log4j, Nimbus JOSE, JGit,
+  Commons Compress, etc.) shipped by JetBrains. Cannot be patched without a
+  vendor rebuild. Exception: `osv-scanner.d/junie.toml`.
+- `hermes` — **4 no-fix advisories** remain: 3 in `hermes-agent 0.19.0` and 1
+  in `pillow 13.0.0` (latest upstream). Exception:
+  `osv-scanner.d/hermes.toml`.

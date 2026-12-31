@@ -1,0 +1,9 @@
+# Accepted risk: JetBrains Junie ships a JVM application with bundled Maven
+# dependencies. There is no independent way to upgrade them from the installed
+# distribution; we must wait for JetBrains to publish a newer release.
+
+[[PackageOverrides]]
+ecosystem = "Maven"
+vulnerability.ignore = true
+reason = "Vendor-bundled JVM/Maven dependencies in JetBrains Junie; no independent rebuild possible."
+effectiveUntil = 2027-06-30

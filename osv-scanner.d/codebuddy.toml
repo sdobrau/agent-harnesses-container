@@ -1,0 +1,38 @@
+# Accepted risk: CodeBuddy ships compiled Go binaries with vendored Go
+# dependencies. There is no independent way to rebuild these from the npm
+# package; we must wait for the vendor to publish a newer build.
+
+[[PackageOverrides]]
+name = "stdlib"
+ecosystem = "Go"
+vulnerability.ignore = true
+reason = "Vendor-bundled Go runtime in CodeBuddy CLI; no independent rebuild possible."
+effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "github.com/andybalholm/brotli"
+ecosystem = "Go"
+vulnerability.ignore = true
+reason = "Vendor-bundled Go dependency in CodeBuddy CLI; no independent rebuild possible."
+effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "github.com/klauspost/compress"
+ecosystem = "Go"
+vulnerability.ignore = true
+reason = "Vendor-bundled Go dependency in CodeBuddy CLI; no independent rebuild possible."
+effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "golang.org/x/crypto"
+ecosystem = "Go"
+vulnerability.ignore = true
+reason = "Vendor-bundled Go dependency in CodeBuddy CLI; no independent rebuild possible."
+effectiveUntil = 2027-06-30
+
+[[PackageOverrides]]
+name = "golang.org/x/text"
+ecosystem = "Go"
+vulnerability.ignore = true
+reason = "Vendor-bundled Go dependency in CodeBuddy CLI; no independent rebuild possible."
+effectiveUntil = 2027-06-30
