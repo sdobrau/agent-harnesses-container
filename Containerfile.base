@@ -1,0 +1,85 @@
+# syntax=docker/dockerfile:1
+#
+# Shared runtime base for all agent-shell per-harness images.
+#
+# Build with your host UID/GID so files written through a bind-mounted project
+# stay owned by you:
+#
+#   podman build \
+#     --build-arg AGENT_UID="$(id -u)" \
+#     --build-arg AGENT_GID="$(id -g)" \
+#     -t ghcr.io/sdobrau/agent-harness-base:latest \
+#     -f Containerfile.base .
+
+FROM cgr.dev/chainguard/wolfi-base@sha256:c9fed9cbb8ca6037d15ebc1f6d5f04fbc19be26b558e8f678396a9ada2651f32
+
+ARG AGENT_UID=1000
+ARG AGENT_GID=1000
+
+USER root
+
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    NO_UPDATE_NOTIFIER=1 \
+    CI=1
+
+RUN apk add --no-cache \
+      apk-tools \
+      bash \
+      bash-binsh \
+      ca-certificates \
+      coreutils \
+      curl \
+      fd \
+      findutils \
+      gh \
+      git \
+      grep \
+      jq \
+      less \
+      nodejs-26 \
+      procps \
+      python-3.12 \
+      ripgrep \
+      shadow \
+      tini \
+      wolfi-keys \
+ && apk del wolfi-base busybox
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# Allow plain HTTPS git commands to use the GitHub CLI credential helper.
+# Authentication still comes from GH_TOKEN/GITHUB_TOKEN at runtime.
+RUN git config --system credential.https://github.com.helper \
+      '!gh auth git-credential'
+
+# Create a non-root user matching the requested UID/GID.
+RUN groupadd --gid "${AGENT_GID}" agent \
+ && useradd --uid "${AGENT_UID}" --gid "${AGENT_GID}" \
+      --create-home --home-dir /home/agent --shell /bin/bash agent \
+ && mkdir -p /workspace \
+      /opt/agent-tools \
+      /opt/extras \
+      /home/agent/.cache \
+      /home/agent/.config \
+      /home/agent/.local/share \
+ && chown -R agent:agent /home/agent /workspace
+
+ENV HOME=/home/agent \
+    JUNIE_DATA=/opt/agent-tools/home/.local/share/junie \
+    PATH=/opt/agent-tools/home/.local/bin:/opt/agent-tools/bin:/opt/extras/bin:/opt/extras/home/.local/bin:/opt/extras/home/.grok/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+    XDG_CACHE_HOME=/home/agent/.cache \
+    XDG_CONFIG_HOME=/home/agent/.config \
+    XDG_DATA_HOME=/home/agent/.local/share
+
+WORKDIR /workspace
+USER agent
+
+STOPSIGNAL SIGTERM
+
+# tini reaps zombies and propagates signals. Keeping CMD as sleep infinity lets
+# the same image be used for both:
+#   - ephemeral sessions: nerdctl run -i ... IMAGE <agent-acp-command>
+#   - long-lived VM:      nerdctl run -d ... IMAGE   (then nerdctl exec -i ...)
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["sleep", "infinity"]

@@ -19,10 +19,20 @@ ARG_PACKAGES = {
     "CODEX_ACP_VERSION": "@agentclientprotocol/codex-acp",
     "GEMINI_CLI_VERSION": "@google/gemini-cli",
     "OPENCODE_VERSION": "opencode-ai",
+    "PI_VERSION": "@earendil-works/pi-coding-agent",
     "PI_ACP_VERSION": "pi-acp",
     "QWEN_VERSION": "@qwen-code/qwen-code",
     "DEEPSEEK_VERSION": "@deepseek-ai/dsh",
     "AUGGIE_VERSION": "@augmentcode/auggie",
+    "CLINE_VERSION": "cline",
+    "CODEBUDDY_VERSION": "@tencent-ai/codebuddy-code",
+    "COMMAND_CODE_VERSION": "command-code",
+    "COPILOT_VERSION": "@github/copilot",
+    "DROID_VERSION": "@factory/cli",
+    "JUNIE_VERSION": "@jetbrains/junie",
+    "KIMI_VERSION": "@moonshot-ai/kimi-code",
+    "OPENCLAW_VERSION": "openclaw",
+    "QODER_VERSION": "@qoder-ai/qodercli",
 }
 
 
