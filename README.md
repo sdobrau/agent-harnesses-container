@@ -105,6 +105,25 @@ HARNESSES="claude-code codex deepseek" scripts/build-all-harnesses.sh
 
 Use `SKIP_BASE=1` to reuse an already-built base image.
 
+Scan locally built images and push the passing ones:
+
+```bash
+scripts/scan-push-harnesses.sh
+```
+
+Limit to selected harnesses, scan only, or notify per passing image:
+
+```bash
+HARNESSES="claude-code codex deepseek" scripts/scan-push-harnesses.sh
+PUSH=0 scripts/scan-push-harnesses.sh
+NOTIFY_EACH=1 scripts/scan-push-harnesses.sh
+```
+
+The script scans the shared base plus each harness image, reports failures
+without blocking the other images, pushes every image whose scan passes, and
+ends with a desktop notification (`notify-send` by default, override with
+`NOTIFY_CMD`).
+
 For Kata/nerdctl, build with `nerdctl build` or push the Podman-built image to
 GHCR and let nerdctl pull it.
 
