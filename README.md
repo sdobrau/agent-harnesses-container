@@ -122,7 +122,9 @@ NOTIFY_EACH=1 scripts/scan-push-harnesses.sh
 The script scans the shared base plus each harness image, reports failures
 without blocking the other images, pushes every image whose scan passes, and
 ends with a desktop notification (`notify-send` by default, override with
-`NOTIFY_CMD`).
+`NOTIFY_CMD`). Notification history is appended to
+`${XDG_STATE_HOME:-$HOME/.local/state}/agent-harness-notifications.log`
+(override with `NOTIFY_HISTORY_LOG`).
 
 For Kata/nerdctl, build with `nerdctl build` or push the Podman-built image to
 GHCR and let nerdctl pull it.

@@ -33,6 +33,9 @@ notify() {
   local title="$1"
   local body="$2"
   local urgency="${3:-normal}"
+  local history_log="${NOTIFY_HISTORY_LOG:-${XDG_STATE_HOME:-$HOME/.local/state}/agent-harness-notifications.log}"
+  mkdir -p "$(dirname "$history_log")"
+  printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "$urgency" "$title" "$body" >> "$history_log" 2>/dev/null || true
   if [ -n "${NOTIFY_CMD:-notify-send}" ] \
      && command -v "${NOTIFY_CMD:-notify-send}" >/dev/null 2>&1; then
     "${NOTIFY_CMD:-notify-send}" -u "$urgency" "$title" "$body" >/dev/null 2>&1 || true
