@@ -91,6 +91,20 @@ podman build \
   -f Containerfile .
 ```
 
+Build all harnesses locally with:
+
+```bash
+scripts/build-all-harnesses.sh
+```
+
+Limit to selected harnesses:
+
+```bash
+HARNESSES="claude-code codex deepseek" scripts/build-all-harnesses.sh
+```
+
+Use `SKIP_BASE=1` to reuse an already-built base image.
+
 For Kata/nerdctl, build with `nerdctl build` or push the Podman-built image to
 GHCR and let nerdctl pull it.
 
